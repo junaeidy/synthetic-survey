@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { Question, Survey } from '@/types/survey';
+import { generateContextAwarePersonas, generateContextualAnswer } from '@/lib/persona-generator';
 
 function generateFluctuatingDailyCounts(totalRespondents: number, numDays: number): number[] {
   if (numDays <= 1) return [totalRespondents];
@@ -78,87 +79,24 @@ function generateFluctuatingTimestamps(startDateStr: string, endDateStr: string,
   return timestamps.sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
 }
 
-const DEFAULT_PERSONAS = [
-  { profile: 'Mahasiswa S1 Informatika (21 th), aktif teknologi', sentiment: 'positive' as const },
-  { profile: 'Karyawan Swasta Keuangan (29 th), kritis & teliti', sentiment: 'neutral' as const },
-  { profile: 'Wirausaha Kuliner UMKM (35 th), efisiensi biaya', sentiment: 'neutral' as const },
-  { profile: 'Ibu Rumah Tangga & Online Seller (32 th), detail', sentiment: 'positive' as const },
-  { profile: 'Pegawai Negeri Sipil (45 th), terbiasa alur konvensional', sentiment: 'negative' as const },
-  { profile: 'Fresh Graduate Desain Grafis (23 th), menyukai kepraktisan', sentiment: 'positive' as const },
-  { profile: 'Guru SMA (38 th), fokus kegunaan nyata', sentiment: 'neutral' as const },
-  { profile: 'Freelance Programmer (26 th), kritis terhadap bugs', sentiment: 'negative' as const },
-  { profile: 'Manajer Operasional Logistik (41 th), orientasi kecepatan', sentiment: 'neutral' as const },
-  { profile: 'Staf Administrasi Medis (27 th), mengutamakan kestabilan', sentiment: 'positive' as const },
-  { profile: 'Dosen Muda Sains Terapan (31 th), analitis', sentiment: 'positive' as const },
-  { profile: 'Pelaku Usaha Ritel (40 th), sangat memperhitungkan waktu', sentiment: 'neutral' as const },
-];
-
 function generateHeuristicBatch(
   survey: Survey,
   questions: Question[],
   batchCount: number,
   offset: number
 ) {
-  return Array.from({ length: batchCount }).map((_, i) => {
-    const personaSeed = DEFAULT_PERSONAS[(i + offset) % DEFAULT_PERSONAS.length];
+  const personas = generateContextAwarePersonas(survey, batchCount + offset).slice(offset);
+
+  return personas.map((p) => {
     const answers: Record<string, string> = {};
 
-    questions.forEach((q) => {
-      const options = q.options && q.options.length > 0 ? q.options : ['Pilihan A', 'Pilihan B', 'Pilihan C'];
-
-      if (q.question_type === 'likert') {
-        // Skala Likert 1-5
-        if (personaSeed.sentiment === 'positive') {
-          // Dominan 4 (Setuju) atau 5 (Sangat Setuju)
-          answers[q.id] = options.length >= 5 ? (Math.random() > 0.3 ? options[4] : options[3]) : options[options.length - 1];
-        } else if (personaSeed.sentiment === 'negative') {
-          // Dominan 1 (Sangat Tidak Setuju) atau 2 (Tidak Setuju)
-          answers[q.id] = options.length >= 2 ? (Math.random() > 0.4 ? options[0] : options[1]) : options[0];
-        } else {
-          // Netral / Setuju (skala 3 atau 4)
-          answers[q.id] = options.length >= 4 ? (Math.random() > 0.5 ? options[2] : options[3]) : options[Math.floor(Math.random() * options.length)];
-        }
-      } else if (q.question_type === 'multiple_choice') {
-        if (personaSeed.sentiment === 'positive') {
-          answers[q.id] = options[0];
-        } else if (personaSeed.sentiment === 'negative' && options.length > 1) {
-          answers[q.id] = options[options.length - 1];
-        } else {
-          answers[q.id] = options[Math.floor(Math.random() * options.length)];
-        }
-      } else if (q.question_type === 'boolean') {
-        answers[q.id] = personaSeed.sentiment === 'positive' ? 'Ya' : personaSeed.sentiment === 'negative' ? 'Tidak' : Math.random() > 0.4 ? 'Ya' : 'Tidak';
-      } else {
-        const positivePhrases = [
-          'Secara keseluruhan fiturnya sangat membantu riset, alur jelas dan prosesnya cepat.',
-          'Sangat praktis untuk kebutuhan harian, navigasinya intuitif.',
-          'Puas dengan kemudahan akses dan tampilan yang rapi.',
-          'Membantu meningkatkan efektivitas waktu pengerjaan tugas secara signifikan.',
-        ];
-        const neutralPhrases = [
-          'Standar seperti sistem survei pada umumnya, belum ada yang istimewa tapi berfungsi baik.',
-          'Cukup lumayan, kadang masih butuh adaptasi di beberapa menu.',
-          'Biasa saja, yang penting tugas pokok bisa terselesaikan tanpa kendala.',
-        ];
-        const negativePhrases = [
-          'Masih terasa lambat di jam-jam sibuk, perlu optimasi pemangkasan tahapan.',
-          'Tampilan perlu dibuat lebih ringkas lagi agar tidak terlalu banyak klik.',
-          'Kurang ramah pengguna pemula, perlu panduan yang lebih lugas.',
-        ];
-
-        if (personaSeed.sentiment === 'positive') {
-          answers[q.id] = positivePhrases[Math.floor(Math.random() * positivePhrases.length)];
-        } else if (personaSeed.sentiment === 'negative') {
-          answers[q.id] = negativePhrases[Math.floor(Math.random() * negativePhrases.length)];
-        } else {
-          answers[q.id] = neutralPhrases[Math.floor(Math.random() * neutralPhrases.length)];
-        }
-      }
+    questions.forEach((q, qIdx) => {
+      answers[q.id] = generateContextualAnswer(q, p, survey, qIdx);
     });
 
     return {
-      persona_profile: personaSeed.profile,
-      persona_sentiment: personaSeed.sentiment,
+      persona_profile: p.profile,
+      persona_sentiment: p.sentiment,
       answers,
       submitted_at: new Date().toISOString(),
     };

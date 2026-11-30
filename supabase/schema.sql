@@ -83,10 +83,12 @@ CREATE POLICY "Allow public delete questions" ON questions FOR DELETE USING (tru
 
 CREATE POLICY "Allow public read respondents" ON respondents FOR SELECT USING (true);
 CREATE POLICY "Allow public insert respondents" ON respondents FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update respondents" ON respondents FOR UPDATE USING (true);
 CREATE POLICY "Allow public delete respondents" ON respondents FOR DELETE USING (true);
 
 CREATE POLICY "Allow public read answers" ON answers FOR SELECT USING (true);
 CREATE POLICY "Allow public insert answers" ON answers FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update answers" ON answers FOR UPDATE USING (true);
 CREATE POLICY "Allow public delete answers" ON answers FOR DELETE USING (true);
 
 -- 9. Grants Hak Akses untuk Role 'anon' dan 'authenticated' (Mencegah Error 42501 Permission Denied)

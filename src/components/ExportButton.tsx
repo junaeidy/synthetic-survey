@@ -25,10 +25,10 @@ export default function ExportButton({ analytics }: ExportButtonProps) {
         answers = await fetchSurveyAnswersForExport(survey.id);
       }
 
-      // Header baris CSV
-      const headers = ['Respondent_ID', 'Persona_Profile', 'Sentiment', 'Submitted_At'];
+      // Header baris CSV - Semua header dikutip ("...") agar tanda koma di dalam pertanyaan tidak memecah kolom
+      const headers = ['No', 'ID_Responden', 'Waktu_Pengisian', 'Profil_Responden'];
       questions.forEach((q, idx) => {
-        headers.push(`Q${idx + 1}_${q.question_text.replace(/"/g, '""')}`);
+        headers.push(`Q${idx + 1}_${q.question_text}`);
       });
 
       // Petakan jawaban ke Map O(1) agar cepat memproses ribuan data responden
@@ -37,13 +37,13 @@ export default function ExportButton({ analytics }: ExportButtonProps) {
         answerMap.set(`${a.respondent_id}_${a.question_id}`, a.answer_value);
       });
 
-      // Baris data per responden
-      const rows = respondents.map((r) => {
+      // Baris data per responden (tanpa kolom sentimen/metadata bot)
+      const rows = respondents.map((r, rIdx) => {
         const rowData = [
+          `"${rIdx + 1}"`,
           `"${r.id}"`,
-          `"${r.persona_profile.replace(/"/g, '""')}"`,
-          `"${r.persona_sentiment}"`,
           `"${r.submitted_at}"`,
+          `"${(r.persona_profile || 'Responden').replace(/"/g, '""')}"`,
         ];
 
         questions.forEach((q) => {
@@ -54,7 +54,11 @@ export default function ExportButton({ analytics }: ExportButtonProps) {
         return rowData.join(',');
       });
 
-      const csvContent = [headers.join(','), ...rows].join('\n');
+      // Bungkus setiap header dalam tanda kutip ganda RFC 4180
+      const headerRow = headers.map((h) => `"${h.replace(/"/g, '""')}"`).join(',');
+
+      // Tambahkan BOM UTF-8 (\uFEFF) agar Excel di Windows membaca karakter dan koma secara rapi
+      const csvContent = '\uFEFF' + [headerRow, ...rows].join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');

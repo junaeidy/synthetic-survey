@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { Question, Survey } from '@/types/survey';
+import { generateContextAwarePersonas, generateContextualAnswer } from './persona-generator';
 
 export interface GeneratedRespondent {
   persona_profile: string;
@@ -29,19 +30,6 @@ export function generateRealisticTimestamp(startDateStr: string, endDateStr: str
 
   return date.toISOString();
 }
-
-const DEFAULT_PERSONAS = [
-  { profile: 'Mahasiswa S1 Informatika (21 th), pengguna aktif teknologi', sentiment: 'positive' as const },
-  { profile: 'Karyawan Swasta Keuangan (29 th), kritis dan pragmatis', sentiment: 'neutral' as const },
-  { profile: 'Wirausaha Kuliner UMKM (35 th), mengutamakan efisiensi & biaya', sentiment: 'neutral' as const },
-  { profile: 'Ibu Rumah Tangga & Seller Online (32 th), teliti dan detail', sentiment: 'positive' as const },
-  { profile: 'Pegawai Negeri Sipil (45 th), konservatif terhadap perubahan', sentiment: 'negative' as const },
-  { profile: 'Fresh Graduate Desain Grafis (23 th), menyukai kepraktisan', sentiment: 'positive' as const },
-  { profile: 'Guru SMA (38 th), fokus pada kegunaan nyata', sentiment: 'neutral' as const },
-  { profile: 'Freelance Programmer (26 th), skeptis terhadap janji fitur berlebih', sentiment: 'negative' as const },
-  { profile: 'Manajer Operasional Logistik (41 th), berorientasi hasil cepat', sentiment: 'neutral' as const },
-  { profile: 'Staf Administrasi Rumah Sakit (27 th), mengutamakan kestabilan', sentiment: 'positive' as const },
-];
 
 export async function generateBatchResponses(
   survey: Survey,
@@ -122,61 +110,19 @@ Struktur JSON yang diharapkan:
     }
   }
 
-  // Fallback Heuristik Cerdas Lokal (Jika API key kosong atau kena limit, tetap berjalan mulus)
-  return Array.from({ length: batchSize }).map((_, i) => {
-    const personaSeed = DEFAULT_PERSONAS[(i + Math.floor(Math.random() * 10)) % DEFAULT_PERSONAS.length];
+  // Fallback Heuristik Cerdas Berbasis Konteks (Anti-Slop & Alami)
+  const personas = generateContextAwarePersonas(survey, batchSize);
+
+  return personas.map((p) => {
     const answers: Record<string, string> = {};
 
-    questions.forEach((q) => {
-      if (q.question_type === 'multiple_choice') {
-        const options = q.options && q.options.length > 0 ? q.options : ['Pilihan A', 'Pilihan B', 'Pilihan C'];
-        // Sedikit bias sesuai sentimen
-        if (personaSeed.sentiment === 'positive') {
-          answers[q.id] = options[0];
-        } else if (personaSeed.sentiment === 'negative' && options.length > 1) {
-          answers[q.id] = options[options.length - 1];
-        } else {
-          answers[q.id] = options[Math.floor(Math.random() * options.length)];
-        }
-      } else if (q.question_type === 'boolean') {
-        if (personaSeed.sentiment === 'positive') {
-          answers[q.id] = 'Ya';
-        } else if (personaSeed.sentiment === 'negative') {
-          answers[q.id] = 'Tidak';
-        } else {
-          answers[q.id] = Math.random() > 0.4 ? 'Ya' : 'Tidak';
-        }
-      } else {
-        // Teks isian bebas realistis bahasa Indonesia (Anti-Slop)
-        const positivePhrases = [
-          'Secara keseluruhan fiturnya cukup membantu dan alurnya jelas, semoga ke depannya performanya tetap stabil.',
-          'Sangat praktis untuk kebutuhan sehari-hari, navigasinya tidak membingungkan.',
-          'Puas dengan kemudahan aksesnya, tampilannya rapi dan responsif.',
-        ];
-        const neutralPhrases = [
-          'Standar saja seperti aplikasi sejenis pada umumnya, belum ada yang terlalu istimewa tapi berfungsi baik.',
-          'Cukup lumayan, kadang masih butuh penyesuaian di bagian alur menu tapi tidak terlalu mengganggu.',
-          'Biasa saja, yang penting tugas utama bisa diselesaikan tanpa kendala berat.',
-        ];
-        const negativePhrases = [
-          'Masih terasa agak lambat di jam-jam sibuk, perlu optimasi server dan pemangkasan tahapan.',
-          'Tampilan perlu dibuat lebih ringkas lagi, saat ini terlalu banyak klik untuk sampai ke tujuan.',
-          'Kurang ramah pengguna baru, petunjuknya masih membingungkan jika tidak dibaca seksama.',
-        ];
-
-        if (personaSeed.sentiment === 'positive') {
-          answers[q.id] = positivePhrases[Math.floor(Math.random() * positivePhrases.length)];
-        } else if (personaSeed.sentiment === 'negative') {
-          answers[q.id] = negativePhrases[Math.floor(Math.random() * negativePhrases.length)];
-        } else {
-          answers[q.id] = neutralPhrases[Math.floor(Math.random() * neutralPhrases.length)];
-        }
-      }
+    questions.forEach((q, qIdx) => {
+      answers[q.id] = generateContextualAnswer(q, p, survey, qIdx);
     });
 
     return {
-      persona_profile: personaSeed.profile,
-      persona_sentiment: personaSeed.sentiment,
+      persona_profile: p.profile,
+      persona_sentiment: p.sentiment,
       answers,
       submitted_at: generateRealisticTimestamp(survey.start_date, survey.end_date),
     };
