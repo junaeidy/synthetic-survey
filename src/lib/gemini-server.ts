@@ -55,8 +55,12 @@ export async function generateBatchResponses(
         return `${idx + 1}. [ID: ${q.id}] [Tipe: ${q.question_type}] ${q.question_text} ${optDesc}`;
       }).join('\n');
 
+      const campusNote = survey.target_campus
+        ? `\nTarget Kampus/Wilayah: ${survey.target_campus} (Jika kota, sebar merata ke berbagai kampus di kota tersebut; jika spesifik satu kampus, semua harus dari kampus tersebut).`
+        : '';
+
       const systemPrompt = `Kamu adalah simulator responden survei untuk penelitian ilmiah.
-Tugasmu adalah menghasilkan data sintetis dari ${batchSize} orang responden Indonesia yang BERBEDA-BEDA dan REALISTIS.
+Tugasmu adalah menghasilkan data dari ${batchSize} orang responden Indonesia yang BERBEDA-BEDA dan REALISTIS sesuai topik.${campusNote}
 
 Aturan Penting:
 1. Setiap responden harus punya karakter/persona yang unik (misal: mahasiswa, pekerja kantor, pedagang, profesional).
@@ -116,8 +120,8 @@ Struktur JSON yang diharapkan:
   return personas.map((p) => {
     const answers: Record<string, string> = {};
 
-    questions.forEach((q, qIdx) => {
-      answers[q.id] = generateContextualAnswer(q, p, survey, qIdx);
+    questions.forEach((q) => {
+      answers[q.id] = generateContextualAnswer(q, p, survey);
     });
 
     return {

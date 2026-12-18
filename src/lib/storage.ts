@@ -212,6 +212,7 @@ export async function createSurveyWithInstantResponses(
     title: string;
     description: string;
     target_respondents: number;
+    target_campus?: string;
     start_date: string;
     end_date: string;
   },
@@ -229,12 +230,15 @@ export async function createSurveyWithInstantResponses(
     throw new Error('Gagal memverifikasi kuesioner yang baru disimpan di Supabase.');
   }
 
-  // 2. Jalankan pemrosesan tanggapan responden
+  // 2. Jalankan pemrosesan tanggapan responden (sertakan target_campus jika ditentukan)
   const simRes = await fetch('/api/simulate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      survey: fullSurvey,
+      survey: {
+        ...fullSurvey,
+        target_campus: surveyData.target_campus,
+      },
       questions: fullSurvey.questions,
       count: surveyData.target_respondents,
     }),

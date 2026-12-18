@@ -19,6 +19,7 @@ CREATE TABLE surveys (
   title TEXT NOT NULL,
   description TEXT,
   target_respondents INT NOT NULL DEFAULT 50,
+  target_campus TEXT,
   start_date TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   end_date TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '7 days'),
   status TEXT NOT NULL DEFAULT 'draft', -- 'draft', 'simulating', 'completed'

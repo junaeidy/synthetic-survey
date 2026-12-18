@@ -103,6 +103,7 @@ export default function CreateSurveyPage() {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [targetCampus, setTargetCampus] = useState('');
   const [targetRespondents, setTargetRespondents] = useState(100);
   const [startDate, setStartDate] = useState(now.toISOString().split('T')[0]);
   const [endDate, setEndDate] = useState(plus2Days.toISOString().split('T')[0]);
@@ -273,6 +274,7 @@ export default function CreateSurveyPage() {
           title: title.trim(),
           description: description.trim(),
           target_respondents: Number(targetRespondents) || 35,
+          target_campus: targetCampus.trim() || undefined,
           start_date: new Date(startDate).toISOString(),
           end_date: new Date(endDate).toISOString(),
         },
@@ -405,7 +407,7 @@ export default function CreateSurveyPage() {
 
           <div>
             <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-              Deskripsi Singkat & Sasaran Responden (Membantu AI Membentuk Karakter Persona)
+              Deskripsi Singkat & Sasaran Responden (Membantu Membentuk Karakter Responden)
             </label>
             <textarea
               rows={2}
@@ -414,6 +416,47 @@ export default function CreateSurveyPage() {
               onChange={(e) => setDescription(e.target.value)}
               className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2 text-xs text-neutral-900 focus:border-neutral-400 focus:bg-white focus:outline-none dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100 dark:focus:bg-neutral-900"
             />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+              Target Kampus / Kota / Wilayah Responden <span className="text-neutral-400 font-normal">(Opsional)</span>
+            </label>
+            <input
+              type="text"
+              placeholder="Contoh: Medan, Yogyakarta, atau spesifik: Universitas Negeri Padang (kosongkan untuk acak merata)"
+              value={targetCampus}
+              onChange={(e) => setTargetCampus(e.target.value)}
+              className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2 text-xs text-neutral-900 focus:border-neutral-400 focus:bg-white focus:outline-none dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100 dark:focus:bg-neutral-900"
+            />
+            <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+              {[
+                { label: 'Semua Wilayah (Acak Merata)', val: '' },
+                { label: 'Medan', val: 'Medan' },
+                { label: 'Padang', val: 'Padang' },
+                { label: 'Yogyakarta', val: 'Yogyakarta' },
+                { label: 'Jakarta', val: 'Jakarta' },
+                { label: 'Bandung', val: 'Bandung' },
+                { label: 'Surabaya', val: 'Surabaya' },
+                { label: 'Universitas Negeri Padang', val: 'Universitas Negeri Padang' },
+              ].map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => setTargetCampus(item.val)}
+                  className={`text-[10px] font-mono px-2 py-0.5 rounded border transition-all ${
+                    targetCampus.trim().toLowerCase() === item.val.toLowerCase()
+                      ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-semibold border-transparent'
+                      : 'border-neutral-200 dark:border-neutral-800 text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[11px] text-neutral-500 leading-relaxed">
+              Isi <strong>nama kota/wilayah</strong> (misal: <em>Medan</em>) agar responden terbagi merata ke berbagai kampus di kota tersebut tanpa didominasi satu kampus. Isi <strong>nama kampus spesifik</strong> (misal: <em>Universitas Negeri Padang</em>) jika ingin seluruh responden berasal dari satu kampus tersebut.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">

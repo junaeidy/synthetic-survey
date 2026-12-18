@@ -17,6 +17,7 @@ export interface Survey {
   title: string;
   description: string;
   target_respondents: number;
+  target_campus?: string;
   start_date: string;
   end_date: string;
   status: 'draft' | 'simulating' | 'completed';

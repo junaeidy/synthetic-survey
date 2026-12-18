@@ -90,8 +90,8 @@ function generateHeuristicBatch(
   return personas.map((p) => {
     const answers: Record<string, string> = {};
 
-    questions.forEach((q, qIdx) => {
-      answers[q.id] = generateContextualAnswer(q, p, survey, qIdx);
+    questions.forEach((q) => {
+      answers[q.id] = generateContextualAnswer(q, p, survey);
     });
 
     return {
@@ -137,22 +137,25 @@ export async function POST(req: NextRequest) {
           })
           .join('\n');
 
+        const campusInstruction = survey.target_campus
+          ? `\nTarget Kampus/Wilayah WAJIB: ${survey.target_campus} (Jika nama kota/wilayah, sebar merata ke berbagai kampus di kota tersebut. Jika nama kampus spesifik, seluruh responden harus dari kampus tersebut.)`
+          : '';
+
         const geminiBatchSize = Math.min(targetCount, 8);
         const systemPrompt = `Kamu adalah simulator responden survei untuk penelitian ilmiah.
-Tugasmu adalah menghasilkan data sintetis dari ${geminiBatchSize} orang responden Indonesia yang BERBEDA-BEDA dan REALISTIS sesuai konteks dan target audiens survei.
+Tugasmu adalah menghasilkan data dari ${geminiBatchSize} orang responden Indonesia yang BERBEDA-BEDA dan REALISTIS sesuai konteks dan target audiens survei.${campusInstruction}
 
 Aturan:
-1. Persona unik (misal sesuai target: mahasiswa PAUD, akademisi, atau masyarakat umum).
-2. Variasikan opini (positif, netral, kritis/negatif).
-3. HINDARI AI SLOP! Jawaban isian teks harus terdengar alami seperti ketikan manusia asli Indonesia.
-4. Untuk multiple_choice dan likert: PILIH SALAH SATU persis dari daftar opsi yang disediakan.
-5. Untuk boolean: jawab persis "Ya" atau "Tidak".
-6. Kembalikan HANYA JSON murni (array objek) tanpa markdown.
+1. Persona unik sesuai target audiens survei (jangan seragam).
+2. Variasikan opini dan gaya bahasa seperti ketikan mahasiswa/responden asli Indonesia (singkat, santai, tidak kaku seperti esai AI).
+3. Untuk multiple_choice dan likert: PILIH SALAH SATU persis dari daftar opsi yang disediakan (kecuali jika opsi berupa "Lainnya: ....", isi dengan jawaban nyata).
+4. Untuk boolean: jawab persis "Ya" atau "Tidak".
+5. Kembalikan HANYA JSON murni (array objek) tanpa markdown.
 
 Format JSON:
 [
   {
-    "persona_profile": "Mahasiswa PAUD, 21 th, semester 6",
+    "persona_profile": "Mahasiswa PGSD UNIMED, 20 th",
     "persona_sentiment": "positive",
     "answers": {
       "question_id": "jawaban"

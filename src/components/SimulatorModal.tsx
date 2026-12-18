@@ -22,6 +22,7 @@ export default function SimulatorModal({
   onComplete,
 }: SimulatorModalProps) {
   const [targetCount, setTargetCount] = useState<number>(survey.target_respondents || 30);
+  const [targetCampus, setTargetCampus] = useState<string>(survey.target_campus || '');
   const [batchSize] = useState<number>(5);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [currentProgress, setCurrentProgress] = useState<number>(0);
@@ -54,7 +55,7 @@ export default function SimulatorModal({
 
         // Panggil generator tanggapan responden
         const respondentsBatch: GeneratedRespondent[] = await generateBatchResponses(
-          survey,
+          { ...survey, target_campus: targetCampus.trim() || survey.target_campus },
           questions,
           countInThisBatch
         );
@@ -147,6 +148,19 @@ export default function SimulatorModal({
                   className="h-8 w-24 rounded-lg border border-neutral-200 bg-neutral-50 px-2 text-xs font-mono text-neutral-900 focus:outline-none dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+                Target Kampus / Kota (Opsional)
+              </label>
+              <input
+                type="text"
+                placeholder="Contoh: Medan, atau spesifik: Universitas Negeri Padang"
+                value={targetCampus}
+                onChange={(e) => setTargetCampus(e.target.value)}
+                className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs text-neutral-900 focus:outline-none dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100"
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs bg-neutral-50 dark:bg-neutral-950/60 p-3 rounded-xl border border-neutral-200/60 dark:border-neutral-800">
